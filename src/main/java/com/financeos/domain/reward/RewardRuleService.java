@@ -75,6 +75,14 @@ public class RewardRuleService {
                 .toList();
     }
 
+    /** Every rule of the current user across accounts, by account then evaluation order (one query). */
+    @Transactional(readOnly = true)
+    public List<RewardRuleResponse> listForCurrentUser() {
+        return rewardRuleRepository.findByUserIdOrderByAccountIdAndPriorityDesc(UserContext.getCurrentUserId()).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
     public RewardRuleResponse toResponse(RewardRule rule) {
         return RewardRuleResponse.from(rule, parseTiers(rule));
     }

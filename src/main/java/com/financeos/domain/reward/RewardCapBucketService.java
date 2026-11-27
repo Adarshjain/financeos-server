@@ -46,6 +46,23 @@ public class RewardCapBucketService {
                 .toList();
     }
 
+    /** Every bucket of the current user across accounts, by account then oldest first; rule counts in one query. */
+    @Transactional(readOnly = true)
+    public List<RewardCapBucketResponse> listForCurrentUser() {
+        List<RewardCapBucket> buckets = rewardCapBucketRepository
+                .findByUserIdOrderByAccountIdAndCreatedAtAsc(UserContext.getCurrentUserId());
+        java.util.Map<UUID, Integer> counts = new java.util.HashMap<>();
+        if (!buckets.isEmpty()) {
+            for (Object[] row : rewardRuleRepository.countGroupedByCapBucketId(
+                    buckets.stream().map(RewardCapBucket::getId).toList())) {
+                counts.put((UUID) row[0], ((Number) row[1]).intValue());
+            }
+        }
+        return buckets.stream()
+                .map(b -> RewardCapBucketResponse.from(b, counts.getOrDefault(b.getId(), 0)))
+                .toList();
+    }
+
     public RewardCapBucketResponse create(RewardCapBucketRequest request) {
         UUID currentSessionUserId = UserContext.getCurrentUserId();
         if (request.accountId() == null) {

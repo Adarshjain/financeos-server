@@ -14,6 +14,7 @@ import com.financeos.domain.reward.AccrualType;
 import com.financeos.domain.reward.RewardCalculationService;
 import com.financeos.domain.reward.RewardCalculationService.ReportLine;
 import com.financeos.domain.reward.RewardLineReason;
+import com.financeos.domain.reward.RewardLineValues;
 import com.financeos.domain.reward.RuleStacking;
 import com.financeos.domain.transaction.TransactionChannel;
 import org.springframework.lang.Nullable;
@@ -196,7 +197,7 @@ public class RewardEarningsDatasource implements ComputedReportDatasource {
         map.put("netValueInr", value.add(discount).subtract(fee));
         map.put("earned", line.earned());
         map.put("spend", eligible ? reportLine.spend() : BigDecimal.ZERO);
-        map.put("amount", primary ? line.amount() : BigDecimal.ZERO);
+        map.put("amount", RewardLineValues.amount(reportLine));
         map.put("basis", line.basis());
         map.put("instantDiscount", discount);
         map.put("convenienceFee", fee);

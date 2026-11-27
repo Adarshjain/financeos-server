@@ -10254,7 +10254,7 @@ paths:
       parameters:
       - in: query
         name: accountId
-        required: true
+        required: false
         schema:
           type: string
           format: uuid
@@ -10403,7 +10403,7 @@ paths:
       parameters:
       - in: query
         name: accountId
-        required: true
+        required: false
         schema:
           type: string
           format: uuid
@@ -10528,7 +10528,7 @@ paths:
       parameters:
       - in: query
         name: accountId
-        required: true
+        required: false
         schema:
           type: string
           format: uuid
@@ -10774,6 +10774,30 @@ paths:
           description: Error response
       tags:
       - reward-report-controller
+  /api/v1/rewards/trackers:
+    post:
+      operationId: getTrackers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RewardTrackersRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RewardTrackersResponse"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error response
+      tags:
+      - reward-tracker-controller
   /api/v1/rules:
     get:
       operationId: getRules
@@ -14214,6 +14238,87 @@ components:
       - window
       - windowEnd
       - windowStart
+    CapTrackerResponse:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        accountName:
+          type: string
+          nullable: true
+          x-nullable: true
+        cap:
+          type: number
+          nullable: true
+          x-nullable: true
+        daysLeft:
+          type: integer
+          format: int32
+          nullable: true
+          x-nullable: true
+        fallback:
+          type: string
+          nullable: true
+          x-nullable: true
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+          x-nullable: true
+        ruleNames:
+          type: array
+          items:
+            type: string
+            nullable: true
+            x-nullable: true
+          nullable: true
+          x-nullable: true
+        status:
+          type: string
+          enum:
+          - OK
+          - GONE
+          - NOT_STARTED
+          - ENDED
+        unit:
+          type: string
+          nullable: true
+          x-nullable: true
+        usage:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrackerCapUsage"
+          nullable: true
+          x-nullable: true
+        window:
+          type: string
+          enum:
+          - DAY
+          - CALENDAR_MONTH
+          - STATEMENT_CYCLE
+          - QUARTER
+          - CALENDAR_YEAR
+          - ANNIVERSARY_YEAR
+          nullable: true
+          x-nullable: true
+        windowEnd:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        windowStart:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+      required:
+      - id
+      - status
     CardBill:
       type: object
       properties:
@@ -22361,6 +22466,115 @@ components:
       - windowEnd
       - windowStart
       - windowType
+    MilestoneTrackerResponse:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        accountName:
+          type: string
+          nullable: true
+          x-nullable: true
+        achieved:
+          type: boolean
+          nullable: true
+          x-nullable: true
+        basis:
+          type: string
+          enum:
+          - SPEND
+          - TXN_COUNT
+          nullable: true
+          x-nullable: true
+        daysLeft:
+          type: integer
+          format: int32
+          nullable: true
+          x-nullable: true
+        fallback:
+          type: string
+          nullable: true
+          x-nullable: true
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+          x-nullable: true
+        payoutDate:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        payoutType:
+          type: string
+          enum:
+          - CASH_VALUE
+          - INFO_TRACKER
+          nullable: true
+          x-nullable: true
+        payoutValue:
+          type: number
+          nullable: true
+          x-nullable: true
+        payoutValueInr:
+          type: number
+          nullable: true
+          x-nullable: true
+        progress:
+          type: number
+          nullable: true
+          x-nullable: true
+        remaining:
+          type: number
+          nullable: true
+          x-nullable: true
+        rewardType:
+          type: string
+          enum:
+          - CASH
+          - POINTS
+          nullable: true
+          x-nullable: true
+        status:
+          type: string
+          enum:
+          - OK
+          - GONE
+          - NOT_STARTED
+          - ENDED
+        threshold:
+          type: number
+          nullable: true
+          x-nullable: true
+        windowEnd:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        windowStart:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        windowType:
+          type: string
+          enum:
+          - CALENDAR_MONTH
+          - STATEMENT_CYCLE
+          - QUARTER
+          - CALENDAR_YEAR
+          - ANNIVERSARY_YEAR
+          - ONE_TIME
+          nullable: true
+          x-nullable: true
+      required:
+      - id
+      - status
     Missing:
       type: object
       properties:
@@ -27757,6 +27971,44 @@ components:
       required:
       - rate
       - upTo
+    RewardTotalCard:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        accountName:
+          type: string
+        cashInr:
+          type: number
+        pointValueInr:
+          type: number
+          nullable: true
+          x-nullable: true
+        points:
+          type: number
+        pointsValueInr:
+          type: number
+          nullable: true
+          x-nullable: true
+        valueInr:
+          type: number
+      required:
+      - accountId
+      - accountName
+      - cashInr
+      - points
+      - valueInr
+    RewardTotalQuery:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        period:
+          type: string
     RewardTotalResponse:
       type: object
       properties:
@@ -27799,6 +28051,117 @@ components:
       - milestoneValueInr
       - points
       - to
+    RewardTotalTrackerResponse:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        accountName:
+          type: string
+          nullable: true
+          x-nullable: true
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/RewardTotalCard"
+        cashInr:
+          type: number
+          nullable: true
+          x-nullable: true
+        from:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        period:
+          type: string
+        status:
+          type: string
+          enum:
+          - OK
+          - GONE
+          - NOT_STARTED
+          - ENDED
+        to:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        valueInr:
+          type: number
+          nullable: true
+          x-nullable: true
+      required:
+      - cards
+      - period
+      - status
+    RewardTrackersRequest:
+      type: object
+      properties:
+        capBucketIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+            nullable: true
+            x-nullable: true
+          nullable: true
+          x-nullable: true
+        milestoneIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+            nullable: true
+            x-nullable: true
+          nullable: true
+          x-nullable: true
+        ruleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+            nullable: true
+            x-nullable: true
+          nullable: true
+          x-nullable: true
+        totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/RewardTotalQuery"
+          nullable: true
+          x-nullable: true
+    RewardTrackersResponse:
+      type: object
+      properties:
+        asOf:
+          type: string
+          format: date
+        caps:
+          type: array
+          items:
+            $ref: "#/components/schemas/CapTrackerResponse"
+        milestones:
+          type: array
+          items:
+            $ref: "#/components/schemas/MilestoneTrackerResponse"
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleTrackerResponse"
+        totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/RewardTotalTrackerResponse"
+      required:
+      - asOf
+      - caps
+      - milestones
+      - rules
+      - totals
     RootCause:
       type: object
       properties:
@@ -28253,6 +28616,147 @@ components:
       - id
       - matchType
       - merchantKey
+    RuleTrackerCap:
+      type: object
+      properties:
+        bucketId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        bucketName:
+          type: string
+          nullable: true
+          x-nullable: true
+        cap:
+          type: number
+        fallback:
+          type: string
+          nullable: true
+          x-nullable: true
+        sharedRuleCount:
+          type: integer
+          format: int32
+        unit:
+          type: string
+        usage:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrackerCapUsage"
+        window:
+          type: string
+          enum:
+          - DAY
+          - CALENDAR_MONTH
+          - STATEMENT_CYCLE
+          - QUARTER
+          - CALENDAR_YEAR
+          - ANNIVERSARY_YEAR
+        windowEnd:
+          type: string
+          format: date
+        windowStart:
+          type: string
+          format: date
+      required:
+      - cap
+      - sharedRuleCount
+      - unit
+      - usage
+      - window
+      - windowEnd
+      - windowStart
+    RuleTrackerResponse:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        accountName:
+          type: string
+          nullable: true
+          x-nullable: true
+        activeFrom:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        activeTo:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        cap:
+          $ref: "#/components/schemas/RuleTrackerCap"
+        daysLeft:
+          type: integer
+          format: int32
+          nullable: true
+          x-nullable: true
+        earned:
+          type: number
+          nullable: true
+          x-nullable: true
+        earnedValueInr:
+          type: number
+          nullable: true
+          x-nullable: true
+        fallback:
+          type: string
+          nullable: true
+          x-nullable: true
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+          x-nullable: true
+        pointValueInr:
+          type: number
+          nullable: true
+          x-nullable: true
+        spend:
+          type: number
+          nullable: true
+          x-nullable: true
+        status:
+          type: string
+          enum:
+          - OK
+          - GONE
+          - NOT_STARTED
+          - ENDED
+        unit:
+          type: string
+          nullable: true
+          x-nullable: true
+        windowEnd:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        windowStart:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        windowType:
+          type: string
+          enum:
+          - DAY
+          - CALENDAR_MONTH
+          - STATEMENT_CYCLE
+          - QUARTER
+          - CALENDAR_YEAR
+          - ANNIVERSARY_YEAR
+          nullable: true
+          x-nullable: true
+      required:
+      - id
+      - status
     RunReportRequest:
       type: object
       properties:
@@ -30157,6 +30661,29 @@ components:
       - closing
       - lent
       - received
+    TrackerCapUsage:
+      type: object
+      properties:
+        cardholderId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        cardholderLabel:
+          type: string
+          nullable: true
+          x-nullable: true
+        remaining:
+          type: number
+        spendToMax:
+          type: number
+          nullable: true
+          x-nullable: true
+        used:
+          type: number
+      required:
+      - remaining
+      - used
     TradeSettlementClassificationDto:
       type: object
       properties:

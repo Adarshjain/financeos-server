@@ -70,6 +70,8 @@ public class RewardCalculationService {
     static final String UNIT_RUPEES = "RUPEES";
     private static final LocalDate NO_DATE = LocalDate.MIN;
     static final String UNIT_POINTS = "POINTS";
+    /** Label of the counter / breakdown row for spend that cannot be tied to a cardholder. */
+    static final String UNATTRIBUTED_LABEL = "Unattributed";
 
     private final RewardRuleRepository rewardRuleRepository;
     private final RewardRuleService rewardRuleService;
@@ -370,7 +372,11 @@ public class RewardCalculationService {
     /** Reward lines with effective date inside [from, to], enriched for reporting. */
     @Transactional(readOnly = true)
     public List<ReportLine> reportLines(UUID accountId, LocalDate from, LocalDate to) {
-        Evaluation eval = evaluate(accountId, from, to, false, "report");
+        return reportLines(evaluate(accountId, from, to, false, "report"), from, to);
+    }
+
+    /** {@link #reportLines(UUID, LocalDate, LocalDate)} over an evaluation the caller already ran. */
+    List<ReportLine> reportLines(Evaluation eval, LocalDate from, LocalDate to) {
         Map<UUID, EligibleTxn> eligibleById = new HashMap<>();
         for (EligibleTxn e : eval.eligible) {
             eligibleById.putIfAbsent(e.id(), e);
@@ -608,8 +614,20 @@ public class RewardCalculationService {
     }
 
     /** Everything evaluating one card reads besides its transactions, so a batch can load it for many cards at once. */
-    private record CardInputs(Account account, List<RewardRule> rules, List<RewardMilestone> milestones,
+    record CardInputs(Account account, List<RewardRule> rules, List<RewardMilestone> milestones,
                               List<Cardholder> cardholders, List<Statement> statements) {
+    }
+
+    /** {@link #prepare} for a caller that loaded the card's inputs in bulk (the tracker batch); runs no query. */
+    Evaluation prepareEvaluation(CardInputs inputs, LocalDate from, LocalDate to) {
+        return Timing.call(Ops.REWARDS_PREPARE, () -> prepare(inputs, from, to));
+    }
+
+    /** Loads the card's transactions for the evaluation's expanded range (one query) and runs the rules over them. */
+    void runEvaluation(Evaluation eval, UUID accountId) {
+        List<Transaction> transactions = Timing.call(Ops.REWARDS_LOAD_TRANSACTIONS, () -> transactionRepository.findForRewardEvaluation(
+                accountId, eval.expandedFrom, eval.expandedTo));
+        run(eval, transactions);
     }
 
     /** Builds the evaluation up to the transaction range it needs; runs no query. */
@@ -1365,7 +1383,7 @@ public class RewardCalculationService {
                             .toList();
                     for (Map.Entry<CounterKey, BigDecimal> entry : entries) {
                         UUID cid = entry.getKey().cardholderId();
-                        String label = cid != null ? eval.cardholderLabels.getOrDefault(cid, "Cardholder") : "Unattributed";
+                        String label = cid != null ? eval.cardholderLabels.getOrDefault(cid, "Cardholder") : UNATTRIBUTED_LABEL;
                         perCard.add(new RewardReportResponse.PerCardCapUsage(cid, label, entry.getValue()));
                     }
                     used = null;
@@ -1434,7 +1452,7 @@ public class RewardCalculationService {
                     }
                 }
                 byCard.add(new RewardReportResponse.CardBreakdown(
-                        null, "Unattributed", true, basis, cb, pts, unattributedTxns.size()));
+                        null, UNATTRIBUTED_LABEL, true, basis, cb, pts, unattributedTxns.size()));
             }
         }
 

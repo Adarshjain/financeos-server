@@ -5,6 +5,9 @@ import com.financeos.domain.account.AccountType;
 import com.financeos.domain.holding.HoldingRepository;
 import com.financeos.domain.lending.LendingRepository;
 import com.financeos.domain.loan.LoanRepository;
+import com.financeos.domain.reward.RewardCapBucketRepository;
+import com.financeos.domain.reward.RewardMilestoneRepository;
+import com.financeos.domain.reward.RewardRuleRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -28,6 +31,12 @@ public class BuiltinAvailabilityService {
     private final HoldingRepository holdingRepository;
     @Nullable
     private final LendingRepository lendingRepository;
+    @Nullable
+    private final RewardRuleRepository rewardRuleRepository;
+    @Nullable
+    private final RewardMilestoneRepository rewardMilestoneRepository;
+    @Nullable
+    private final RewardCapBucketRepository rewardCapBucketRepository;
 
     /** Without lendings: {@code hasLending} is always false (unit tests of the other facts). */
     public BuiltinAvailabilityService(AccountRepository accountRepository, LoanRepository loanRepository,
@@ -35,10 +44,22 @@ public class BuiltinAvailabilityService {
         this(accountRepository, loanRepository, holdingRepository, null);
     }
 
-    @Autowired
     public BuiltinAvailabilityService(AccountRepository accountRepository, LoanRepository loanRepository,
                                       HoldingRepository holdingRepository,
                                       @Nullable LendingRepository lendingRepository) {
+        this(accountRepository, loanRepository, holdingRepository, lendingRepository, null, null, null);
+    }
+
+    @Autowired
+    public BuiltinAvailabilityService(AccountRepository accountRepository, LoanRepository loanRepository,
+                                      HoldingRepository holdingRepository,
+                                      @Nullable LendingRepository lendingRepository,
+                                      @Nullable RewardRuleRepository rewardRuleRepository,
+                                      @Nullable RewardMilestoneRepository rewardMilestoneRepository,
+                                      @Nullable RewardCapBucketRepository rewardCapBucketRepository) {
+        this.rewardRuleRepository = rewardRuleRepository;
+        this.rewardMilestoneRepository = rewardMilestoneRepository;
+        this.rewardCapBucketRepository = rewardCapBucketRepository;
         this.accountRepository = accountRepository;
         this.loanRepository = loanRepository;
         this.holdingRepository = holdingRepository;
@@ -64,6 +85,9 @@ public class BuiltinAvailabilityService {
         private Boolean loan;
         private Boolean holdings;
         private Boolean lending;
+        private Boolean rewardRule;
+        private Boolean rewardMilestone;
+        private Boolean rewardCapBucket;
 
         private LazyFacts(UUID userId) {
             this.userId = userId;
@@ -104,6 +128,30 @@ public class BuiltinAvailabilityService {
                 lending = lendingRepository != null && lendingRepository.existsByUser_Id(userId);
             }
             return lending;
+        }
+
+        @Override
+        public boolean hasRewardRule() {
+            if (rewardRule == null) {
+                rewardRule = rewardRuleRepository != null && rewardRuleRepository.existsByUser_Id(userId);
+            }
+            return rewardRule;
+        }
+
+        @Override
+        public boolean hasRewardMilestone() {
+            if (rewardMilestone == null) {
+                rewardMilestone = rewardMilestoneRepository != null && rewardMilestoneRepository.existsByUser_Id(userId);
+            }
+            return rewardMilestone;
+        }
+
+        @Override
+        public boolean hasRewardCapBucket() {
+            if (rewardCapBucket == null) {
+                rewardCapBucket = rewardCapBucketRepository != null && rewardCapBucketRepository.existsByUser_Id(userId);
+            }
+            return rewardCapBucket;
         }
     }
 }

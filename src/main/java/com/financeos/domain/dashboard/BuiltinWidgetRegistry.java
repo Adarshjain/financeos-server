@@ -43,6 +43,9 @@ public class BuiltinWidgetRegistry {
     public static final String REF_CREDIT_CARD = "credit_card";
     public static final String REF_ACCOUNT = "account";
     public static final String REF_LOAN = "loan";
+    public static final String REF_REWARD_RULE = "reward_rule";
+    public static final String REF_REWARD_MILESTONE = "reward_milestone";
+    public static final String REF_REWARD_CAP_BUCKET = "reward_cap_bucket";
 
     /** Picker categories (the client adds "Your reports" for saved reports). */
     public static final String CATEGORY_OVERVIEW = "overview";
@@ -71,6 +74,12 @@ public class BuiltinWidgetRegistry {
     public static final String ACCOUNT_TILE = "account_tile";
     public static final String EMERGENCY_FUND = "emergency_fund";
     public static final String REWARDS_EARNED = "rewards_earned";
+    public static final String RULE_TRACKER = "rule_tracker";
+    public static final String MILESTONE_TRACKER = "milestone_tracker";
+    public static final String CAP_TRACKER = "cap_tracker";
+    public static final String REWARDS_TOTAL = "rewards_total";
+    public static final List<String> REWARDS_TOTAL_PERIODS = List.of(
+            "this_month", "previous_month", "current_fy", "prev_fy", "last_12_months");
     public static final String SHORTCUTS = "shortcuts";
 
     /** Client renderers of the template entries' data. */
@@ -116,7 +125,8 @@ public class BuiltinWidgetRegistry {
     /**
      * One accepted parameter. {@code type} is {@link #PARAM_INT} (bounded by {@code min}/{@code max}),
      * {@link #PARAM_UUID} ({@code ref} names what it points at: {@link #REF_CREDIT_CARD},
-     * {@link #REF_ACCOUNT} or {@link #REF_LOAN}), {@link #PARAM_ENUM} (one of {@code options}) or
+     * {@link #REF_ACCOUNT}, {@link #REF_LOAN}, {@link #REF_REWARD_RULE}, {@link #REF_REWARD_MILESTONE}
+     * or {@link #REF_REWARD_CAP_BUCKET}), {@link #PARAM_ENUM} (one of {@code options}) or
      * {@link #PARAM_STRING_LIST} (at most {@code maxItems} strings, each matching {@code itemPattern}).
      */
     public record ParamSpec(String name, String type, boolean required, @Nullable JsonNode defaultValue,
@@ -215,6 +225,10 @@ public class BuiltinWidgetRegistry {
         register(milestoneProgress());
         register(capHeadroom());
         register(rewardsEarned());
+        register(ruleTracker());
+        register(milestoneTracker());
+        register(capTracker());
+        register(rewardsTotal());
         register(spendHeatmap());
         register(portfolioSnapshot());
         register(topMovers());
@@ -513,6 +527,46 @@ public class BuiltinWidgetRegistry {
                         + "where it doesn't.",
                 CATEGORY_CARDS_REWARDS, "This financial year", NEEDS_CARD, VIEW_REWARDS_FY,
                 50, KIND_TEMPLATE, ReportType.TABLE, "reward_earnings", def, "/rewards", List.of(), null,
+                BuiltinAvailability.requiresAccountOfType(AccountType.credit_card, ADD_CARD));
+    }
+
+    private Entry ruleTracker() {
+        return new Entry(RULE_TRACKER, "Rule tracker",
+                "Spend under one earning rule in its current window, the reward earned and, when the rule is "
+                        + "capped, how much more spend reaches the cap.",
+                CATEGORY_CARDS_REWARDS, "One earning rule", "Needs an earning rule", null,
+                25, KIND_COMPONENT, null, null, null, "/rewards",
+                List.of(ParamSpec.uuidRef("ruleId", REF_REWARD_RULE, true)), null,
+                BuiltinAvailability.requiresRewardRule("Add an earning rule first"));
+    }
+
+    private Entry milestoneTracker() {
+        return new Entry(MILESTONE_TRACKER, "Milestone tracker",
+                "Progress towards one milestone in its current window: how much is left, the days remaining and "
+                        + "the payout.",
+                CATEGORY_CARDS_REWARDS, "One milestone", "Needs a milestone", null,
+                25, KIND_COMPONENT, null, null, null, "/rewards",
+                List.of(ParamSpec.uuidRef("milestoneId", REF_REWARD_MILESTONE, true)), null,
+                BuiltinAvailability.requiresRewardMilestone("Add a milestone first"));
+    }
+
+    private Entry capTracker() {
+        return new Entry(CAP_TRACKER, "Cap tracker",
+                "How much of one shared cap is used in its current window and what is left.",
+                CATEGORY_CARDS_REWARDS, "One cap", "Needs a cap", null,
+                25, KIND_COMPONENT, null, null, null, "/rewards",
+                List.of(ParamSpec.uuidRef("capBucketId", REF_REWARD_CAP_BUCKET, true)), null,
+                BuiltinAvailability.requiresRewardCapBucket("Add a cap first"));
+    }
+
+    private Entry rewardsTotal() {
+        return new Entry(REWARDS_TOTAL, "Rewards total",
+                "One number: the rupee value of rewards earned in a period, across all cards or on one card.",
+                CATEGORY_CARDS_REWARDS, null, NEEDS_CARD, null,
+                25, KIND_COMPONENT, null, null, null, "/rewards",
+                List.of(ParamSpec.enumParam("period", false, mapper.getNodeFactory().textNode("current_fy"),
+                                REWARDS_TOTAL_PERIODS),
+                        ParamSpec.uuidRef("accountId", REF_CREDIT_CARD, false)), null,
                 BuiltinAvailability.requiresAccountOfType(AccountType.credit_card, ADD_CARD));
     }
 

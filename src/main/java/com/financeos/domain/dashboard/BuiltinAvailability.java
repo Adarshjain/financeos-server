@@ -44,6 +44,21 @@ public interface BuiltinAvailability {
         return facts -> facts.hasLending() ? null : reason;
     }
 
+    /** Usable once the user has at least one earning rule. */
+    static BuiltinAvailability requiresRewardRule(String reason) {
+        return facts -> facts.hasRewardRule() ? null : reason;
+    }
+
+    /** Usable once the user has at least one reward milestone. */
+    static BuiltinAvailability requiresRewardMilestone(String reason) {
+        return facts -> facts.hasRewardMilestone() ? null : reason;
+    }
+
+    /** Usable once the user has at least one shared reward cap. */
+    static BuiltinAvailability requiresRewardCapBucket(String reason) {
+        return facts -> facts.hasRewardCapBucket() ? null : reason;
+    }
+
     /** What the checks may ask about the current user. */
     interface Facts {
         boolean hasAccountOfType(AccountType type);
@@ -55,5 +70,18 @@ public interface BuiltinAvailability {
         boolean hasHoldings();
 
         boolean hasLending();
+
+        /** Default false: only the live facts of {@link BuiltinAvailabilityService} look this up. */
+        default boolean hasRewardRule() {
+            return false;
+        }
+
+        default boolean hasRewardMilestone() {
+            return false;
+        }
+
+        default boolean hasRewardCapBucket() {
+            return false;
+        }
     }
 }

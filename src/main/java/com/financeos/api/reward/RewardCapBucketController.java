@@ -22,9 +22,11 @@ public class RewardCapBucketController {
         this.rewardCapBucketService = rewardCapBucketService;
     }
 
+    /** Cap buckets of one account; without accountId, every bucket of the current user. */
     @GetMapping
-    public ResponseEntity<List<RewardCapBucketResponse>> getBuckets(@RequestParam UUID accountId) {
-        return ResponseEntity.ok(rewardCapBucketService.listForAccount(accountId));
+    public ResponseEntity<List<RewardCapBucketResponse>> getBuckets(@RequestParam(required = false) UUID accountId) {
+        return ResponseEntity.ok(accountId == null ? rewardCapBucketService.listForCurrentUser()
+                : rewardCapBucketService.listForAccount(accountId));
     }
 
     @PostMapping

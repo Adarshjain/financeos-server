@@ -53,6 +53,14 @@ public class RewardMilestoneService {
                 .toList();
     }
 
+    /** Every milestone of the current user across accounts, by account then oldest first (one query). */
+    @Transactional(readOnly = true)
+    public List<RewardMilestoneResponse> listForCurrentUser() {
+        return rewardMilestoneRepository.findByUserIdOrderByAccountIdAndCreatedAtAsc(UserContext.getCurrentUserId()).stream()
+                .map(m -> RewardMilestoneResponse.from(m, parseEligibility(m)))
+                .toList();
+    }
+
     public RewardMilestoneResponse create(RewardMilestoneRequest request) {
         UUID currentSessionUserId = UserContext.getCurrentUserId();
         if (request.accountId() == null) {

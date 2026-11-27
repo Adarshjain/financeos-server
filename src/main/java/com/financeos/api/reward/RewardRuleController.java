@@ -23,10 +23,14 @@ public class RewardRuleController {
         this.rewardRuleService = rewardRuleService;
     }
 
-    /** Rules of one account, in evaluation order (highest priority first). */
+    /**
+     * Rules of one account, in evaluation order (highest priority first); without accountId, every rule of
+     * the current user across accounts (by account, then evaluation order).
+     */
     @GetMapping
-    public ResponseEntity<List<RewardRuleResponse>> getRules(@RequestParam UUID accountId) {
-        return ResponseEntity.ok(rewardRuleService.listForAccount(accountId));
+    public ResponseEntity<List<RewardRuleResponse>> getRules(@RequestParam(required = false) UUID accountId) {
+        return ResponseEntity.ok(accountId == null ? rewardRuleService.listForCurrentUser()
+                : rewardRuleService.listForAccount(accountId));
     }
 
     @PostMapping

@@ -125,7 +125,8 @@ class DashboardControllerTest {
         List<BuiltinWidgetResponse> body = controller.listBuiltins().getBody();
 
         assertEquals(List.of("net_worth", "attention", "upcoming", "bills_due",
-                        "card_utilisation", "milestone_progress", "cap_headroom", "rewards_earned", "spend_heatmap",
+                        "card_utilisation", "milestone_progress", "cap_headroom", "rewards_earned", "rule_tracker", "milestone_tracker", "cap_tracker",
+                        "rewards_total", "spend_heatmap",
                         "portfolio_snapshot", "top_movers", "allocation", "tax_harvest", "loan_payoff",
                         "lending_balances", "account_tile", "emergency_fund", "shortcuts"),
                 body.stream().map(BuiltinWidgetResponse::key).toList());

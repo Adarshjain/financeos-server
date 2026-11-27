@@ -16,8 +16,15 @@ public interface RewardMilestoneRepository extends JpaRepository<RewardMilestone
     @Query("SELECT m FROM RewardMilestone m WHERE m.account.id IN :accountIds ORDER BY m.createdAt ASC")
     List<RewardMilestone> findByAccountIdInOrderByCreatedAtAsc(@Param("accountIds") java.util.Collection<UUID> accountIds);
 
+    /** Every milestone of one user across accounts: by account, then oldest first. */
+    @Query("SELECT m FROM RewardMilestone m WHERE m.user.id = :userId ORDER BY m.account.id ASC, m.createdAt ASC")
+    List<RewardMilestone> findByUserIdOrderByAccountIdAndCreatedAtAsc(@Param("userId") UUID userId);
+
     long countByCardholderId(UUID cardholderId);
 
     @Query("SELECT DISTINCT m.account.id FROM RewardMilestone m WHERE m.user.id = :userId")
     List<UUID> findDistinctAccountIdsByUserId(@Param("userId") UUID userId);
+
+    /** One cheap existence check for the dashboard picker. */
+    boolean existsByUser_Id(UUID userId);
 }

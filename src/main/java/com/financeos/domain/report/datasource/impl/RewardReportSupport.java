@@ -114,16 +114,7 @@ public class RewardReportSupport {
 
     /** Rupee value of an amount in a reward unit; unvalued points are worth zero. */
     static BigDecimal valueInr(@Nullable BigDecimal amount, @Nullable String unit, @Nullable BigDecimal pointValueInr) {
-        if (amount == null) {
-            return zero();
-        }
-        if (UNIT_RUPEES.equals(unit)) {
-            return amount.setScale(2, RoundingMode.HALF_UP);
-        }
-        if (UNIT_POINTS.equals(unit) && pointValueInr != null) {
-            return amount.multiply(pointValueInr).setScale(2, RoundingMode.HALF_UP);
-        }
-        return zero();
+        return com.financeos.domain.reward.RewardLineValues.valueInr(amount, unit, pointValueInr);
     }
 
     static BigDecimal zero() {

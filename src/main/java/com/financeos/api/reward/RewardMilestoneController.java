@@ -22,9 +22,11 @@ public class RewardMilestoneController {
         this.rewardMilestoneService = rewardMilestoneService;
     }
 
+    /** Milestones of one account; without accountId, every milestone of the current user. */
     @GetMapping
-    public ResponseEntity<List<RewardMilestoneResponse>> getMilestones(@RequestParam UUID accountId) {
-        return ResponseEntity.ok(rewardMilestoneService.listForAccount(accountId));
+    public ResponseEntity<List<RewardMilestoneResponse>> getMilestones(@RequestParam(required = false) UUID accountId) {
+        return ResponseEntity.ok(accountId == null ? rewardMilestoneService.listForCurrentUser()
+                : rewardMilestoneService.listForAccount(accountId));
     }
 
     @PostMapping
