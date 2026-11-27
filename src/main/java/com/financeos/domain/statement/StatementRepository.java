@@ -69,13 +69,13 @@ public interface StatementRepository extends JpaRepository<Statement, UUID> {
      * (switching apply on applies recorded differences without a parser bump); or (4) a gmail statement stamped
      * WOULD_CHANGE at that version with addRows above 0 and no {@code dropped=} in its summary: recorded before the job
      * applied the Gmail ingest watermark, so re-examined once (the re-examination always writes {@code dropped=} or
-     * another outcome).
+     * another outcome). Column-mapped imports (statement_type TABLE_IMPORT) are never picked: no statement reader opens them.
      */
     @Query(value = "SELECT id AS id, user_id AS userId, account_id AS accountId, file_id AS fileId, file_sha256 AS fileSha256, "
             + "source AS source, reparse_outcome AS reparseOutcome, reparse_summary AS reparseSummary FROM ("
             + "SELECT id, user_id, account_id, file_id, file_sha256, source, reparse_outcome, reparse_summary, created_at, "
             + "ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at, id) AS rn FROM statements "
-            + "WHERE file_id IS NOT NULL AND ("
+            + "WHERE file_id IS NOT NULL AND NVL(statement_type, ' ') <> 'TABLE_IMPORT' AND ("
             + "(NVL(parser_version, 0) < :current AND NVL(reparse_version, 0) < :current) "
             + "OR (NVL(parser_version, 0) < :current AND reparse_version = :current AND reparse_outcome IN ('ERROR', 'IN_PROGRESS') "
             + "AND reparse_at <= :retryBefore AND NVL(reparse_attempts, 0) < :maxAttempts) "

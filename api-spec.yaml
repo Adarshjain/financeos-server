@@ -874,6 +874,139 @@ paths:
           description: Error response
       tags:
       - statement-intake-controller
+  /api/v1/accounts/{accountId}/table-import/commit:
+    post:
+      operationId: commit_1
+      parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: password
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: mapping
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TableImportCommitResponse"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error response
+      tags:
+      - table-import-controller
+  /api/v1/accounts/{accountId}/table-import/preview:
+    post:
+      operationId: preview_1
+      parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: password
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: mapping
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TableImportPreviewResponse"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error response
+      tags:
+      - table-import-controller
+  /api/v1/accounts/{accountId}/table-import/read:
+    post:
+      operationId: read
+      parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: password
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TableImportReadResponse"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error response
+      tags:
+      - table-import-controller
   /api/v1/accounts/{id}:
     delete:
       operationId: deleteAccount_1
@@ -29620,6 +29753,239 @@ components:
       - totalExecutions
       - unresolvedInstruments
       - warningsCount
+    TableImportBalanceBreak:
+      type: object
+      properties:
+        expected:
+          type: number
+        found:
+          type: number
+        rowNumber:
+          type: integer
+          format: int32
+      required:
+      - expected
+      - found
+      - rowNumber
+    TableImportCommitResponse:
+      type: object
+      properties:
+        created:
+          type: integer
+          format: int32
+        matched:
+          type: integer
+          format: int32
+        rowsRead:
+          type: integer
+          format: int32
+        skippedDoubtful:
+          type: integer
+          format: int32
+        statementId:
+          type: string
+          format: uuid
+      required:
+      - created
+      - matched
+      - rowsRead
+      - skippedDoubtful
+      - statementId
+    TableImportMapping:
+      type: object
+      properties:
+        amountColumn:
+          type: integer
+          format: int32
+        amountMode:
+          type: string
+          enum:
+          - SIGNED
+          - DEBIT_CREDIT
+          - AMOUNT_AND_TYPE
+        balanceColumn:
+          type: integer
+          format: int32
+        creditColumn:
+          type: integer
+          format: int32
+        dateColumn:
+          type: integer
+          format: int32
+        dateFormat:
+          type: string
+        debitColumn:
+          type: integer
+          format: int32
+        descriptionColumns:
+          type: array
+          items:
+            type: integer
+            format: int32
+        statusColumn:
+          type: integer
+          format: int32
+        typeColumn:
+          type: integer
+          format: int32
+      required:
+      - amountColumn
+      - amountMode
+      - balanceColumn
+      - creditColumn
+      - dateColumn
+      - dateFormat
+      - debitColumn
+      - descriptionColumns
+      - statusColumn
+      - typeColumn
+    TableImportPreviewResponse:
+      type: object
+      properties:
+        alreadyImportedStatementId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        alreadyInCount:
+          type: integer
+          format: int32
+        balanceBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TableImportBalanceBreak"
+        balanceChecked:
+          type: boolean
+        doubtfulCount:
+          type: integer
+          format: int32
+        fileSha256:
+          type: string
+        newCount:
+          type: integer
+          format: int32
+        periodEnd:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        periodStart:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/TableImportRow"
+      required:
+      - alreadyInCount
+      - balanceBreaks
+      - balanceChecked
+      - doubtfulCount
+      - fileSha256
+      - newCount
+      - rows
+    TableImportReadResponse:
+      type: object
+      properties:
+        alreadyImportedStatementId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        dateFormats:
+          type: array
+          items:
+            type: string
+        fileName:
+          type: string
+        fileSha256:
+          type: string
+        headerRowIndex:
+          type: integer
+          format: int32
+        headerSignature:
+          type: string
+        headers:
+          type: array
+          items:
+            type: string
+        mapping:
+          $ref: "#/components/schemas/TableImportMapping"
+        mappingSource:
+          type: string
+          enum:
+          - SAVED
+          - GUESSED
+        rowCount:
+          type: integer
+          format: int32
+        sampleRows:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+      required:
+      - dateFormats
+      - fileName
+      - fileSha256
+      - headerRowIndex
+      - headerSignature
+      - headers
+      - mapping
+      - mappingSource
+      - rowCount
+      - sampleRows
+    TableImportRow:
+      type: object
+      properties:
+        amount:
+          type: number
+          nullable: true
+          x-nullable: true
+        balance:
+          type: number
+          nullable: true
+          x-nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+          x-nullable: true
+        description:
+          type: string
+          nullable: true
+          x-nullable: true
+        direction:
+          type: string
+          enum:
+          - DEBIT
+          - CREDIT
+          nullable: true
+          x-nullable: true
+        doubtReason:
+          type: string
+          nullable: true
+          x-nullable: true
+        matchedTransactionId:
+          type: string
+          format: uuid
+          nullable: true
+          x-nullable: true
+        rowNumber:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - NEW
+          - ALREADY_IN
+          - DOUBTFUL
+      required:
+      - rowNumber
+      - status
     TagRequest:
       type: object
       properties:

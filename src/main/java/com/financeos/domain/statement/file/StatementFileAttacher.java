@@ -55,8 +55,15 @@ public class StatementFileAttacher {
 
     /** Same as {@link #attach} but says what happened. Never throws; no transaction may be open. */
     public AttachResult attachDetailed(UUID userId, UUID statementId, byte[] bytes, String originalName) {
+        return attachDetailed(userId, statementId, bytes, originalName, false);
+    }
+
+    /** As above; {@code allowCsv} also keeps a CSV file (a wallet export), which no statement reader opens. */
+    public AttachResult attachDetailed(UUID userId, UUID statementId, byte[] bytes, String originalName, boolean allowCsv) {
         try {
-            StatementFileStore.StoreResult stored = store.storeDetailed(userId, bytes, originalName);
+            StatementFileStore.StoreResult stored = allowCsv
+                    ? store.storeDetailed(userId, bytes, originalName, true)
+                    : store.storeDetailed(userId, bytes, originalName);
             if (stored.id() == null) {
                 return switch (stored.outcome()) {
                     case TOO_LARGE, UNSUPPORTED, EMPTY -> AttachResult.NOT_STORED_PERMANENT;

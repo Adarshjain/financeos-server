@@ -268,21 +268,41 @@ public class StatementBatchMatcher {
 
     @Transactional
     public Result match(Statement statement, Account account, List<Line> lines, LineCreator creator) {
-        return run(statement, account, lines, creator, Set.of()).result();
+        return run(statement, account, lines, creator, Set.of(), false).result();
+    }
+
+    /**
+     * What {@link #match} would pair, without writing anything: line index → the existing transaction it would attach to.
+     * Runs the same pairing code as a real run on a statement not yet saved (its period set, no id); takes no account
+     * lock, loads no links, changes no transaction, saves nothing, publishes nothing and never calls a creator.
+     */
+    @Transactional(readOnly = true)
+    public Map<Integer, UUID> previewPairs(Statement statement, Account account, List<Line> lines) {
+        Outcome o = run(statement, account, lines, unpaired -> Map.of(), Set.of(), true);
+        Map<Integer, UUID> out = new LinkedHashMap<>();
+        o.attachedByLine().forEach((index, t) -> out.put(index, t.getId()));
+        return out;
+    }
+
+    private Outcome run(Statement statement, Account account, List<Line> lines, LineCreator creator, Set<UUID> excluded) {
+        return run(statement, account, lines, creator, excluded, false);
     }
 
     /** The batch match; {@code excluded} rows are never candidates (a re-run's own line-only rows). */
-    private Outcome run(Statement statement, Account account, List<Line> lines, LineCreator creator, Set<UUID> excluded) {
+    private Outcome run(Statement statement, Account account, List<Line> lines, LineCreator creator, Set<UUID> excluded,
+                        boolean dryRun) {
         UUID statementId = statement.getId();
         UUID accountId = account.getId();
-        accountRepository.lockById(accountId);
+        if (!dryRun) {
+            accountRepository.lockById(accountId);
+        }
         int w = matchWindow.daysFor(account);
         int fw = matchWindow.foreignDays();
 
         // Lines this statement already links are done (re-run); their transactions are the statement's own.
         Set<Integer> linkedIndexes = new HashSet<>();
         Set<UUID> ownTxnIds = new HashSet<>();
-        for (StatementTransaction st : statementTransactionRepository.findByIdStatementId(statementId)) {
+        for (StatementTransaction st : dryRun ? List.<StatementTransaction>of() : statementTransactionRepository.findByIdStatementId(statementId)) {
             if (st.getLineIndex() != null) linkedIndexes.add(st.getLineIndex());
             ownTxnIds.add(st.getId().getTransactionId());
         }
@@ -353,7 +373,7 @@ public class StatementBatchMatcher {
         Map<UUID, StatementCoverage.Period> periods = new HashMap<>();
         if (statementCoverage != null && !exactMissed.isEmpty()) {
             for (StatementCoverage.Period p : statementCoverage.statements(accountId)) {
-                if (!statementId.equals(p.statementId())) periods.put(p.statementId(), p);
+                if (!java.util.Objects.equals(statementId, p.statementId())) periods.put(p.statementId(), p);
             }
         }
         // The same text a day apart is the same line only when that text carries a long reference (≥10 digits): two
@@ -514,7 +534,7 @@ public class StatementBatchMatcher {
                 Line l = gl.get(i);
                 Transaction t = gc.get(j);
                 priorByLine.put(l.lineIndex(), Prior.of(t));
-                attach(l, t);
+                if (!dryRun) attach(l, t);
                 paired.add(t.getId());
                 attachedByLine.put(l.lineIndex(), t);
                 touched.put(t.getId(), t);
@@ -545,7 +565,7 @@ public class StatementBatchMatcher {
                 Line l = gl.get(e.getKey());
                 Transaction t = gc.get(e.getValue());
                 priorByLine.put(l.lineIndex(), Prior.of(t));
-                attach(l, t);
+                if (!dryRun) attach(l, t);
                 paired.add(t.getId());
                 attachedByLine.put(l.lineIndex(), t);
                 touched.put(t.getId(), t);
@@ -559,7 +579,7 @@ public class StatementBatchMatcher {
 
         // Lines nothing paired with: the caller creates them (Confirmed), then they are linked.
         List<Transaction> created = new ArrayList<>();
-        if (!unpaired.isEmpty()) {
+        if (!unpaired.isEmpty() && !dryRun) {
             unpaired.sort(Comparator.comparingInt(Line::lineIndex));
             Map<Integer, Transaction> made = creator.create(unpaired);
             for (Line l : unpaired) {
@@ -573,7 +593,7 @@ public class StatementBatchMatcher {
         // Alerts the statement should list but does not: tagged, unless dated in its last W days (the next statement
         // decides) or outside its period. A statement with no period of its own tags nothing.
         int tagged = 0;
-        if (periodStart != null && periodEnd != null) {
+        if (periodStart != null && periodEnd != null && !dryRun) {
             LocalDate tagUntil = periodEnd.minusDays(w);
             LocalDate foreignTagUntil = periodEnd.minusDays(fw);
             for (Transaction t : candidates) {
@@ -589,18 +609,18 @@ public class StatementBatchMatcher {
             }
         }
 
-        if (!touched.isEmpty()) {
+        if (!touched.isEmpty() && !dryRun) {
             transactionRepository.saveAll(touched.values());
         }
-        if (!newLinks.isEmpty()) {
+        if (!newLinks.isEmpty() && !dryRun) {
             statementTransactionRepository.saveAll(newLinks);
         }
-        if (!filled.isEmpty() && eventPublisher != null && filled.get(0).getUser() != null) {
+        if (!filled.isEmpty() && !dryRun && eventPublisher != null && filled.get(0).getUser() != null) {
             // Auto-linking runs after commit, now that these rows have a rupee amount.
             eventPublisher.publishEvent(com.financeos.domain.transaction.autolink.TransactionsIngestedEvent.of(
                     filled.get(0).getUser().getId(), filled));
         }
-        if (statementCoverage != null) {
+        if (statementCoverage != null && !dryRun) {
             statementCoverage.invalidateAll();
         }
         log.info("Statement batch match: statementId={}, lines={}, alreadyLinked={}, overlap={}, attached={}, created={}, notOnStatement={}",

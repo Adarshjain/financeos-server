@@ -87,6 +87,11 @@ public class StatementFileStore {
 
     /** Same as {@link #store} (same rules, metrics and never throwing) but says what happened. */
     public StoreResult storeDetailed(UUID userId, byte[] bytes, String originalName) {
+        return storeDetailed(userId, bytes, originalName, false);
+    }
+
+    /** As above; {@code allowCsv} also keeps a file that is neither PDF nor Excel (a wallet's CSV export), as type csv. */
+    public StoreResult storeDetailed(UUID userId, byte[] bytes, String originalName, boolean allowCsv) {
         try {
             if (!props.isEnabled()) {
                 return skipped("disabled");
@@ -97,16 +102,20 @@ public class StatementFileStore {
             if (bytes.length > props.getMaxFileBytes().toBytes()) {
                 return skipped("too_large");
             }
-            FileType type;
+            String type;
             try {
-                type = FileType.detect(bytes);
+                type = FileType.detect(bytes).name().toLowerCase(Locale.ROOT);
             } catch (RuntimeException e) {
-                return skipped("unsupported");
+                if (!allowCsv) {
+                    return skipped("unsupported");
+                }
+                type = "csv";
             }
+            String storedType = type;
             String sha = sha256Hex(bytes);
             Outcome out;
             try {
-                out = newTx.execute(status -> decideAndWrite(userId, bytes, originalName, type, sha));
+                out = newTx.execute(status -> decideAndWrite(userId, bytes, originalName, storedType, sha));
             } catch (DataIntegrityViolationException race) {
                 Optional<UUID> winner = newTx.execute(status -> repository.findIdByUserIdAndSha256(userId, sha));
                 if (winner == null || winner.isEmpty()) {
@@ -130,7 +139,7 @@ public class StatementFileStore {
     }
 
     /** Runs inside the new transaction: dedupe lookup, both quota sums, then the write. */
-    private Outcome decideAndWrite(UUID userId, byte[] bytes, String originalName, FileType type, String sha) {
+    private Outcome decideAndWrite(UUID userId, byte[] bytes, String originalName, String type, String sha) {
         Optional<UUID> existing = repository.findIdByUserIdAndSha256(userId, sha);
         if (existing.isPresent()) {
             return Outcome.deduped(existing.get());
@@ -148,7 +157,7 @@ public class StatementFileStore {
         f.setUserId(userId);
         f.setSha256(sha);
         f.setSizeBytes(bytes.length);
-        f.setFileType(type.name().toLowerCase(Locale.ROOT));
+        f.setFileType(type);
         f.setOriginalName(baseName(originalName));
         f.setData(encryption.encryptBytes(bytes, aad(userId, sha)));
         return Outcome.stored(repository.saveAndFlush(f).getId());

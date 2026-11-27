@@ -147,6 +147,11 @@ public class Account {
     @Column(name = "close_prompt_dismissed_at")
     private Instant closePromptDismissedAt;
 
+    /** Wallet and cash accounts: JSON {headerSignature, mapping} of the last column-mapped import. Never in a response. */
+    @JdbcTypeCode(SqlTypes.CLOB)
+    @Column(name = "table_import_mapping")
+    private String tableImportMapping;
+
     @Transient
     private Boolean balanceAnchored;
 
