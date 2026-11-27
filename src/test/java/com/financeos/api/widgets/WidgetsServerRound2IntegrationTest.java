@@ -222,8 +222,12 @@ class WidgetsServerRound2IntegrationTest {
     @Test
     void theCatalogSaysWhatEachNewWidgetNeedsUntilTheUserHasIt() throws Exception {
         Map<String, String> before = reasons();
-        assertEquals(18, before.size());
+        assertEquals(22, before.size());
         assertEquals("Add a credit card first", before.get("card_utilisation"));
+        assertEquals("Add a credit card first", before.get("rewards_total"));
+        assertEquals("Add an earning rule first", before.get("rule_tracker"));
+        assertEquals("Add a milestone first", before.get("milestone_tracker"));
+        assertEquals("Add a cap first", before.get("cap_tracker"));
         assertEquals("Add a credit card first", before.get("rewards_earned"));
         assertEquals("Add an investment first", before.get("tax_harvest"));
         assertEquals("Add an account first", before.get("account_tile"));
@@ -242,10 +246,14 @@ class WidgetsServerRound2IntegrationTest {
         Map<String, String> after = reasons();
         for (String key : List.of("card_utilisation", "milestone_progress", "cap_headroom", "rewards_earned",
                 "portfolio_snapshot", "top_movers", "allocation", "tax_harvest", "account_tile", "spend_heatmap",
-                "emergency_fund", "lending_balances")) {
+                "emergency_fund", "lending_balances", "rewards_total")) {
             assertEquals(null, after.get(key), key);
         }
         assertEquals("Add a loan first", after.get("loan_payoff"));
+        // A card alone is not enough for the trackers: each needs its own rule, milestone or cap.
+        assertEquals("Add an earning rule first", after.get("rule_tracker"));
+        assertEquals("Add a milestone first", after.get("milestone_tracker"));
+        assertEquals("Add a cap first", after.get("cap_tracker"));
         assertNotNull(bank);
 
         JsonNode heatmap = null;
