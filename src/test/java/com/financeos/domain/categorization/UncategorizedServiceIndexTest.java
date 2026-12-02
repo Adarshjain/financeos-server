@@ -64,6 +64,7 @@ class UncategorizedServiceIndexTest {
             public TransactionType getType() { return TransactionType.DEBIT; }
             public BigDecimal getAmount() { return BigDecimal.TEN; }
             public String getMcc() { return null; }
+            public com.financeos.domain.transaction.TransactionSource getSource() { return null; }
         };
     }
 
@@ -345,6 +346,7 @@ class UncategorizedServiceIndexTest {
             public TransactionType getType() { return TransactionType.DEBIT; }
             public BigDecimal getAmount() { return BigDecimal.TEN; }
             public String getMcc() { return null; }
+            public com.financeos.domain.transaction.TransactionSource getSource() { return null; }
         };
     }
 }

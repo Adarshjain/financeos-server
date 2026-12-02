@@ -15,6 +15,14 @@ rules:
     category: refund
     direction: CREDIT
     text: ['\brefund(?:ed)?\b(?! polic).{0,60}\b(?:credited|processed|initiated)\b', '\breversal (?:of|initiated|processed|credit|upi)\b', '\bmandate refu', '\bcredited back\b', '\btransaction (?:has been )?reversed\b', '\bchargeback\b']
+  - id: card-rewards-earned
+    category: cashback.card_cashback
+    direction: CREDIT
+    counterparty: ['\brewards? earned\b']
+  - id: wallet-cashback
+    category: cashback.app_cashback
+    direction: CREDIT
+    counterparty: ['^cash ?back\s*[-:]\s*\S']
   - id: mobile-plan
     category: bills.mobile
     counterparty: ['\b(?:prepaid|postpaid)\b']

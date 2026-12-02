@@ -30,6 +30,10 @@ rules:
   - id: own-account-transfer
     category: self_transfer
     any: ['\bself[ -]?transfer\b', '\btransfer(?:red)? to (?:your )?own account\b', '\bown account transfer\b', '\bfund transfer between (?:your )?(?:own )?accounts\b', '\bsweep[ -]?in\b', '\bsweep[ -]?out\b']
+  - id: wallet-credit-added
+    category: self_transfer
+    direction: CREDIT
+    counterparty: ['^add(?:ed)? (?:money|funds?)\b', '^add(?:ed)? .{0,40}\b(?:gift ?cards?|vouchers?)\b']
   - id: wallet-topup
     category: top_up
     any: ['\badd(?:ed)? money to\b.{0,30}\bwallet\b', '\bwallet (?:top[ -]?up|load|recharge)\b', '\byou have added (?:rs\.? ?|₹ ?|inr ?)?[\d,.]+ (?:successfully )?to your .{0,25}wallet\b', '\b(?:money|amount|funds?) (?:was |has been |is )?(?:added|loaded) to your .{0,25}(?:wallet|pay balance)\b', '\bamazon pay (?:balance|wallet)? ?(?:add money|top[ -]?up|load)\b', '\bpaytm (?:wallet|payments bank)? ?(?:add money|top[ -]?up|load)\b', '\bmoney added to .{0,25}wallet\b']

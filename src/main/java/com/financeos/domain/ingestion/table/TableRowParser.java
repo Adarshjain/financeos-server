@@ -1,5 +1,6 @@
 package com.financeos.domain.ingestion.table;
 
+import com.financeos.domain.categorization.CategoryAssigner;
 import com.financeos.core.time.AppTime;
 import com.financeos.domain.transaction.TransactionType;
 
@@ -166,7 +167,7 @@ public final class TableRowParser {
                 parts.add(v);
             }
         }
-        String joined = String.join(" · ", parts);
+        String joined = String.join(CategoryAssigner.COLUMN_JOINER, parts);
         return joined.length() > MAX_DESCRIPTION ? joined.substring(0, MAX_DESCRIPTION) : joined;
     }
 

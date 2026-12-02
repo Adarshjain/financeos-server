@@ -20,6 +20,7 @@ import com.financeos.domain.transaction.CategorySource;
 import com.financeos.domain.transaction.Transaction;
 import com.financeos.domain.transaction.TransactionCategoryWriter;
 import com.financeos.domain.transaction.TransactionRepository;
+import com.financeos.domain.transaction.TransactionSource;
 import com.financeos.domain.transaction.TransactionType;
 import com.financeos.domain.user.UserRepository;
 import org.slf4j.Logger;
@@ -210,7 +211,7 @@ public class UncategorizedService {
     private record Analysis(String basis, String label, boolean person) {
     }
 
-    private record TextKey(String text, TransactionType type, String mcc) {
+    private record TextKey(String text, TransactionType type, String mcc, TransactionSource source) {
     }
 
     /** What the uncategorised set looked like when an index was built; any add, remove or edit moves it. */
@@ -394,7 +395,7 @@ public class UncategorizedService {
         Map<String, Group> byKey = new LinkedHashMap<>();
         for (TransactionRepository.UncategorizedRow row : rows) {
             TransactionType type = row.getType();
-            Analysis a = analysed.get(new TextKey(textOf(row), type, row.getMcc()));
+            Analysis a = analysed.get(new TextKey(textOf(row), type, row.getMcc(), row.getSource()));
             String direction = type == TransactionType.CREDIT ? "IN" : "OUT";
             String key = groupKey(a.basis(), direction);
             Group g = byKey.computeIfAbsent(key, k -> new Group(k, a.label(), direction));
@@ -451,7 +452,7 @@ public class UncategorizedService {
     private Map<TextKey, Analysis> analyseAll(List<TransactionRepository.UncategorizedRow> rows) {
         Set<TextKey> distinct = new java.util.LinkedHashSet<>();
         for (TransactionRepository.UncategorizedRow row : rows) {
-            distinct.add(new TextKey(textOf(row), row.getType(), row.getMcc()));
+            distinct.add(new TextKey(textOf(row), row.getType(), row.getMcc(), row.getSource()));
         }
         Map<TextKey, Analysis> out = new HashMap<>(distinct.size() * 2);
         List<TextKey> missing = new ArrayList<>();
@@ -475,7 +476,7 @@ public class UncategorizedService {
     }
 
     private Analysis analyse(TextKey k) {
-        BuiltinMatch m = assigner.analyse(k.text(), k.type(), null, k.mcc());
+        BuiltinMatch m = assigner.analyse(CategoryAssigner.payeeText(k.text(), k.source()), k.type(), null, k.mcc());
         String name = m.counterpartyName();
         if (name != null && !name.isBlank()) {
             return new Analysis(name, titleCase(name), m.person());

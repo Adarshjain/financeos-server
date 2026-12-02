@@ -525,7 +525,8 @@ public class TransactionService {
         if (text == null || text.isBlank()) {
             return null;
         }
-        com.financeos.domain.categorization.builtin.BuiltinMatch m = categoryAssigner.analyse(text, t.getType(), null, t.getMcc());
+        com.financeos.domain.categorization.builtin.BuiltinMatch m = categoryAssigner.analyse(
+                com.financeos.domain.categorization.CategoryAssigner.payeeText(text, t.getSource()), t.getType(), null, t.getMcc());
         String name = m == null ? null : m.counterpartyName();
         return name == null || name.isBlank() ? null : name.trim().toUpperCase(java.util.Locale.ROOT);
     }

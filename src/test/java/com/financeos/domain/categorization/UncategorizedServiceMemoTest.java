@@ -149,6 +149,7 @@ class UncategorizedServiceMemoTest {
         public TransactionType getType() { return type; }
         public BigDecimal getAmount() { return BigDecimal.TEN; }
         public String getMcc() { return mcc; }
+        public com.financeos.domain.transaction.TransactionSource getSource() { return null; }
     }
 
     private static UncategorizedRow row(String text, TransactionType type, String mcc) {

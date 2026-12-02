@@ -3,10 +3,12 @@ package com.financeos.domain.categorization;
 import com.financeos.domain.categorization.builtin.BuiltinCategorizer;
 import com.financeos.domain.categorization.builtin.BuiltinMatch;
 import com.financeos.domain.categorization.builtin.CategorizeInput;
+import com.financeos.domain.categorization.builtin.Step;
 import com.financeos.domain.transaction.CategorySource;
 import com.financeos.domain.transaction.Transaction;
 import com.financeos.domain.transaction.TransactionCategoryWriter;
 import com.financeos.domain.transaction.TransactionRepository;
+import com.financeos.domain.transaction.TransactionSource;
 import com.financeos.domain.transaction.TransactionType;
 import com.financeos.gmail.extract.Direction;
 import org.springframework.stereotype.Component;
@@ -132,7 +134,7 @@ public class CategoryAssigner {
                 return Optional.of(new Suggestion(rule.get().getCategoryKey(), rule.get().getSubcategoryKey(), CategorySource.RULE));
             }
         }
-        BuiltinMatch m = engine.categorize(engineInput(description, type, null, null, null));
+        BuiltinMatch m = engine.categorize(engineInput(description, description, type, null, null, null));
         return m.hasCategory()
                 ? Optional.of(new Suggestion(m.categoryKey(), m.subcategoryKey(), CategorySource.AUTO))
                 : Optional.empty();
@@ -143,7 +145,7 @@ public class CategoryAssigner {
      * uncategorised rows by who was paid. Pure, no rules or links.
      */
     public BuiltinMatch analyse(String text, TransactionType type, java.math.BigDecimal amount, String mcc) {
-        return engine.categorize(engineInput(text, type, amount, mcc, null));
+        return engine.categorize(engineInput(text, text, type, amount, mcc, null));
     }
 
     // ------------------------------------------------------------------ core
@@ -202,7 +204,7 @@ public class CategoryAssigner {
                     source = CategorySource.LINK;
                 } else {
                     ArrivalContext mail = t.getId() == null || contexts == null ? null : contexts.get(t.getId());
-                    BuiltinMatch m = engine.categorize(engineInput(text(t), t.getType(), t.getAmount(), t.getMcc(), mail));
+                    BuiltinMatch m = categorize(t, mail);
                     if (m.hasCategory() && writer.fits(t, m.categoryKey(), m.subcategoryKey())) {
                         cat = m.categoryKey();
                         sub = m.subcategoryKey();
@@ -259,12 +261,55 @@ public class CategoryAssigner {
                 ? t.getSourcedDescription() : t.getDescription();
     }
 
+    /** A wallet's own words before the payee ("Paid on Amazon"): not part of the name. */
+    private static final java.util.regex.Pattern WALLET_PREFIX = java.util.regex.Pattern.compile(
+            "^(?:paid (?:on|to|at)|received from)\\s+", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** What joins the mapped description columns of a table-imported row into one description: the first column reads as the payee. */
+    public static final String COLUMN_JOINER = " · ";
+
+    /**
+     * The payee of a row: its whole description, except a table-imported row (a file upload with columns joined by
+     * {@link #COLUMN_JOINER}, no mail around it), whose first column is the payee and the rest text.
+     */
+    private static String payeeOf(Transaction t, ArrivalContext mail) {
+        return mail != null ? text(t) : payeeText(text(t), t.getSource());
+    }
+
+    /** {@link #payeeOf(Transaction, ArrivalContext)} for a stored description and its source, with no mail. */
+    public static String payeeText(String text, TransactionSource source) {
+        if (text == null || source != TransactionSource.file_upload) {
+            return text;
+        }
+        int at = text.indexOf(COLUMN_JOINER);
+        if (at <= 0) {
+            return text;
+        }
+        String first = WALLET_PREFIX.matcher(text.substring(0, at).trim()).replaceFirst("").trim();
+        return first.isEmpty() ? text : first;
+    }
+
+    /**
+     * The engine's answer for a row. A table row's first-column payee decides; when that gives no category the whole
+     * description is tried as before, but only a non-LINK answer is taken (a split card payment is not a card bill).
+     */
+    private BuiltinMatch categorize(Transaction t, ArrivalContext mail) {
+        String text = text(t);
+        String payee = payeeOf(t, mail);
+        BuiltinMatch m = engine.categorize(engineInput(text, payee, t.getType(), t.getAmount(), t.getMcc(), mail));
+        if (m.hasCategory() || payee == null || payee.equals(text)) {
+            return m;
+        }
+        BuiltinMatch whole = engine.categorize(engineInput(text, text, t.getType(), t.getAmount(), t.getMcc(), mail));
+        return whole.hasCategory() && whole.step() != Step.LINK ? whole : m;
+    }
+
     /** The description plays both counterparty and text: a statement line has no separate mail around it. */
-    private static CategorizeInput engineInput(String description, TransactionType type, java.math.BigDecimal amount, String mcc,
+    private static CategorizeInput engineInput(String description, String payee, TransactionType type, java.math.BigDecimal amount, String mcc,
                                                ArrivalContext mail) {
         Direction direction = type == null ? null : type == TransactionType.CREDIT ? Direction.CREDIT : Direction.DEBIT;
         if (mail == null) {
-            return new CategorizeInput(description, direction, amount, null, null, description, null, mcc);
+            return new CategorizeInput(payee, direction, amount, null, null, description, null, mcc);
         }
         // the mail's own fields, as the offline eval fed them; the description fills what the mail did not give
         String counterparty = mail.counterparty() == null || mail.counterparty().isBlank() ? description : mail.counterparty();

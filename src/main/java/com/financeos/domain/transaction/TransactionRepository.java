@@ -526,11 +526,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
         java.math.BigDecimal getAmount();
 
         String getMcc();
+
+        TransactionSource getSource();
     }
 
     /** Every row of the user with no category (a user-cleared row too), no entities loaded. */
     @Query("SELECT t.id AS id, t.date AS date, t.sourcedDescription AS sourcedDescription, t.description AS description, "
-            + "t.type AS type, t.amount AS amount, t.mcc AS mcc FROM Transaction t "
+            + "t.type AS type, t.amount AS amount, t.mcc AS mcc, t.source AS source FROM Transaction t "
             + "WHERE t.user.id = :userId AND t.categoryKey IS NULL")
     List<UncategorizedRow> findUncategorizedRows(@Param("userId") UUID userId);
 
