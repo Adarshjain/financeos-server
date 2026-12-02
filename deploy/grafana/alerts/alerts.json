@@ -692,6 +692,39 @@
           "noDataState": "OK"
         },
         {
+          "uid": "financeos-alert-amfi-feed-empty",
+          "title": "AMFI feed loaded no schemes",
+          "condition": "A",
+          "for": "5m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "The last AMFI NAV feed load produced zero schemes, so mutual fund search and NAV pricing return nothing.",
+            "description": "The load logs the header line (event price.amfi_empty, Grafana Loki). The feed layout has probably changed; compare it with AmfiFeedClient.parseAmfiFeed."
+          },
+          "notification_settings": {
+            "receiver": "slack-financeos"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "${DS_PROM}",
+              "model": {
+                "expr": "min(financeos_price_amfi_schemes{service=\"financeos-server\"}) == 0",
+                "instant": true,
+                "range": false
+              },
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              }
+            }
+          ],
+          "execErrState": "KeepLast",
+          "noDataState": "OK"
+        },
+        {
           "uid": "financeos-alert-version-mismatch",
           "title": "Version mismatch",
           "condition": "A",

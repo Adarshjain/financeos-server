@@ -36,10 +36,13 @@ public class AmfiInstrumentSearchProvider implements InstrumentSearchProvider {
         boolean isIsin = trimmed.matches("(?i)^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]$");
 
         if (isIsin) {
+            // Either ISIN of a scheme matches; the candidate carries the one that was typed.
             return amfiFeedClient.all().stream()
-                    .filter(scheme -> scheme.isin() != null && scheme.isin().equalsIgnoreCase(trimmed))
+                    .filter(scheme -> trimmed.equalsIgnoreCase(scheme.isin())
+                            || trimmed.equalsIgnoreCase(scheme.isinReinvest()))
                     .limit(15)
-                    .map(this::toCandidate)
+                    .map(scheme -> toCandidate(scheme, trimmed.equalsIgnoreCase(scheme.isin())
+                            ? scheme.isin() : scheme.isinReinvest()))
                     .toList();
         }
 
@@ -48,11 +51,11 @@ public class AmfiInstrumentSearchProvider implements InstrumentSearchProvider {
         return amfiFeedClient.all().stream()
                 .filter(scheme -> scheme.name() != null && scheme.name().toLowerCase().contains(lowerQuery))
                 .limit(15)
-                .map(this::toCandidate)
+                .map(scheme -> toCandidate(scheme, scheme.isin()))
                 .toList();
     }
 
-    private InstrumentCandidate toCandidate(AmfiScheme scheme) {
+    private InstrumentCandidate toCandidate(AmfiScheme scheme, String isin) {
         InstrumentCandidate.PricePreview preview = scheme.nav() != null
                 ? new InstrumentCandidate.PricePreview(scheme.nav(), scheme.navDate())
                 : null;
@@ -63,7 +66,7 @@ public class AmfiInstrumentSearchProvider implements InstrumentSearchProvider {
                 scheme.name(),
                 null,
                 null,
-                scheme.isin(),
+                isin,
                 scheme.schemeCode(),
                 null,
                 "INR",
